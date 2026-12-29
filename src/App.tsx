@@ -224,6 +224,19 @@ export function App() {
     };
   }, [route]);
 
+  // Phones hide the menu while scrolling down (styled in index.css)
+  useEffect(() => {
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 6) return;
+      document.querySelector('.header')?.classList.toggle('is-away', y > last && y > 120);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // Smooth spring-damped pointer follower
   useEffect(() => {
     const onMove = (e: PointerEvent) => {
