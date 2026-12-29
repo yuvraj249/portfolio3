@@ -72,7 +72,7 @@ const Bullets: React.FC<{ role: ExperienceItem }> = ({ role }) => (
   <>
     <ul className="exp-bullets">
       {role.bullets.map((b, i) => (
-        <li key={b} style={{ animationDelay: `${i * 70}ms` }}>{b}</li>
+        <li key={b} style={{ animationDelay: `${i * 30}ms` }}>{b}</li>
       ))}
     </ul>
     <div className="exp-tags">
@@ -191,7 +191,19 @@ export const ExperienceAndStats: React.FC<ExperienceAndStatsProps> = ({ muted })
 
             <article className="exp-deck" style={{ '--accent': meta.accent } as React.CSSProperties} aria-live="polite">
               <div className="exp-hero">
-                <img key={meta.photo} src={meta.photo} alt="" />
+                {EXPERIENCES.map((e, i) => {
+                  const m = ROLE_META[e.id] ?? ROLE_META.exxat;
+                  return (
+                    <img
+                      key={e.id}
+                      src={m.photo}
+                      alt=""
+                      loading="eager"
+                      decoding="async"
+                      className={active === i ? 'is-active' : ''}
+                    />
+                  );
+                })}
                 <span className="exp-hero-kanji" lang="ja" aria-hidden="true">{meta.kanji}</span>
                 <div key={role.id} className="exp-hero-text">
                   <span className="exp-focus">{meta.focus}</span>
