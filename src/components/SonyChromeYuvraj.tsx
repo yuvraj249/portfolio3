@@ -1,249 +1,354 @@
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
-import { FontLoader } from 'three/examples/jsm/loaders/FontLoader.js';
+import { Font } from 'three/examples/jsm/loaders/FontLoader.js';
+import { TTFLoader } from 'three/examples/jsm/loaders/TTFLoader.js';
 import { TextGeometry } from 'three/examples/jsm/geometries/TextGeometry.js';
 
-// 15 vivid, colorful, pure tech & engineering photographs (ZERO Sony product images)
-export const SONY_FLOW_PHOTOS = [
-  '/images/tech-fiber.jpg',
-  '/images/tech-satellite.jpg',
-  '/images/tech-cpu.jpg',
-  '/images/tech-robot.jpg',
-  '/images/tech-gpu.jpg',
-  '/images/tech-code.jpg',
-  '/images/proj-iot.jpg',
-  '/images/proj-qa.jpg',
-  '/images/tech-solder.jpg',
-  '/images/proj-inventory.jpg',
-  '/images/tech-terminal.jpg',
-  '/images/proj-codemind.jpg',
-  '/images/archive-tokyo.jpg',
-  '/images/archive-code.jpg',
-  '/images/hero-desk.jpg',
+// Tech photography from Unsplash (credits in /public/images/reveal/CREDITS.txt)
+const PHOTOS = Array.from({ length: 30 }, (_, i) => `/images/reveal/${String(i).padStart(2, '0')}.jpg`);
+
+const WORD = 'YUVRAJ';
+const WORD_WIDTH = 10; // world units the finished word spans
+const FOV = 35;
+
+/**
+ * Scroll choreography, p = 0..1 through #story.
+ * [p, focusX (point of the word under the camera), distance, yaw, pitch, roll]
+ */
+const CAMERA_KEYS = [
+  [0.05, -9.6, 3.0, 1.15, -0.1, -0.5],
+  [0.11, -6.1, 1.9, 0.85, 0.2, -0.42],
+  [0.19, -4.3, 2.3, 0.62, 0.08, -0.2],
+  [0.27, -2.9, 4.4, 0.6, -0.08, -0.08],
+  [0.36, -0.5, 9.2, 0.58, 0.2, -0.07],
+  [0.44, 0, 9.9, -0.45, 0.46, 0.11],
+  [0.52, 0, 11.4, 0.32, 0.26, 0.05],
+  [0.6, 0, 12.9, 0, 0, 0],
 ];
+
+const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
+const span = (p: number, a: number, b: number) => clamp01((p - a) / (b - a));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** Catmull-Rom through the keys, so the camera never stops dead between beats. */
+const sampleCamera = (p: number) => {
+  const last = CAMERA_KEYS.length - 1;
+  let i = 0;
+  while (i < last - 1 && p > CAMERA_KEYS[i + 1][0]) i++;
+  const k0 = CAMERA_KEYS[Math.max(0, i - 1)];
+  const k1 = CAMERA_KEYS[i];
+  const k2 = CAMERA_KEYS[i + 1];
+  const k3 = CAMERA_KEYS[Math.min(last, i + 2)];
+  const t = span(p, k1[0], k2[0]);
+  return [1, 2, 3, 4, 5].map((c) => {
+    const m1 = (k2[c] - k0[c]) * 0.35;
+    const m2 = (k3[c] - k1[c]) * 0.35;
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * k1[c] + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * k2[c] + (t3 - t2) * m2;
+  });
+};
+
+const COVER_GLSL = `
+  uniform sampler2D uPhoto;
+  uniform vec2 uRes;
+  uniform float uImgAspect;
+  vec3 photo(vec2 uv) {
+    float a = uRes.x / uRes.y;
+    vec2 s = a > uImgAspect ? vec2(1.0, uImgAspect / a) : vec2(a / uImgAspect, 1.0);
+    return texture2D(uPhoto, (uv - 0.5) * s + 0.5).rgb;
+  }
+`;
+
+const BG_FRAG = `
+  ${COVER_GLSL}
+  uniform float uDark;
+  varying vec2 vUv;
+  void main() {
+    float d = distance(vUv, vec2(0.5));
+    vec3 col = photo(vUv) * mix(0.9, 0.55, smoothstep(0.2, 0.75, d));
+    vec3 charcoal = mix(vec3(0.165), vec3(0.055), smoothstep(0.0, 0.7, d));
+    gl_FragColor = vec4(mix(col, charcoal, uDark), 1.0);
+  }
+`;
+
+const CHROME_VERT = `
+  varying vec3 vN;
+  varying vec3 vObjN;
+  varying vec3 vView;
+  varying vec3 vPos;
+  void main() {
+    vObjN = normal;
+    vN = normalize(normalMatrix * normal);
+    vec4 mv = modelViewMatrix * vec4(position, 1.0);
+    vView = -mv.xyz;
+    vPos = position;
+    gl_Position = projectionMatrix * mv;
+  }
+`;
+
+// Mirror finish: every surface reflects the photo currently on screen, flipped.
+const CHROME_FRAG = `
+  ${COVER_GLSL}
+  uniform float uFlat;
+  varying vec3 vN;
+  varying vec3 vObjN;
+  varying vec3 vView;
+  varying vec3 vPos;
+
+  vec2 mirror(vec2 uv) { return 1.0 - abs(mod(uv, 2.0) - 1.0); }
+
+  void main() {
+    vec3 n = normalize(vN);
+    vec3 v = normalize(vView);
+    vec3 r = reflect(-v, n);
+    vec2 screen = gl_FragCoord.xy / uRes;
+    float face = smoothstep(0.85, 0.98, vObjN.z);
+    float bevel = smoothstep(0.08, 0.5, vObjN.z) * (1.0 - face);
+    vec3 light = normalize(vec3(-0.35, 0.55, 0.75));
+
+    vec3 front = photo(mirror(vec2(1.0 - screen.x, screen.y) + r.xy * 0.55));
+    float sheen = smoothstep(0.55, 1.0, dot(r, light));
+    front = mix(front * 1.2 + 0.12, vec3(1.0, 0.96, 0.88), 0.18 + sheen * 0.7);
+
+    vec3 side = photo(mirror(r.xy * 0.85 + vec2(0.5 + vPos.z * 0.22, 0.5 + vPos.y * 0.08)));
+    side = side * side * 0.8 + vec3(0.035, 0.028, 0.018);
+    side += vec3(1.0, 0.84, 0.55) * pow(max(dot(r, light), 0.0), 6.0) * 0.6;
+
+    vec3 col = mix(side, front, face);
+    col = mix(col, vec3(0.98, 0.95, 0.86), bevel * 0.75);
+    col = mix(col, vec3(0.985, 0.98, 0.965), uFlat);
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+/** "Bisht" in a red brush face with little running feet, drawn once to a canvas. */
+const paintScript = () => {
+  const c = document.createElement('canvas');
+  c.width = 900;
+  c.height = 460;
+  const g = c.getContext('2d')!;
+  g.translate(450, 200);
+  g.rotate(-0.14);
+  g.font = '240px "Knewave", cursive';
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 16;
+  g.strokeStyle = '#5a1208';
+  g.strokeText('BISHT', 8, 10);
+  g.fillStyle = '#d8381c';
+  g.fillText('BISHT', 0, 0);
+  [-190, -40, 150].forEach((x, i) => {
+    g.save();
+    g.translate(x, 135);
+    g.rotate(i === 1 ? 0.35 : -0.25);
+    g.strokeStyle = '#e8a35c';
+    g.lineCap = 'round';
+    g.lineWidth = 16;
+    g.beginPath();
+    g.moveTo(0, -28);
+    g.lineTo(6, 18);
+    g.stroke();
+    g.fillStyle = '#f0a81e';
+    g.beginPath();
+    g.roundRect(-8, 14, 58, 26, 13);
+    g.fill();
+    g.fillStyle = '#fff4d6';
+    g.fillRect(-6, 34, 54, 7);
+    g.restore();
+  });
+  return c;
+};
 
 interface SonyChromeYuvrajProps {
   /** Normalized scroll progress inside #story (0..1) */
   progressRef: React.MutableRefObject<number>;
-  bgImgRefs: React.MutableRefObject<(HTMLImageElement | null)[]>;
-  darkCutRef: React.RefObject<HTMLDivElement | null>;
-  flatLockupRef: React.RefObject<HTMLDivElement | null>;
-  bishtRef: React.RefObject<HTMLDivElement | null>;
-  curtainRef: React.RefObject<HTMLDivElement | null>;
 }
 
-const LETTERS = ['Y', 'U', 'V', 'R', 'A', 'J'];
-
-/**
- * REAL Three.js 3D Mirror-Chrome Extruded "YUVRAJ" flying straight out of the screen:
- * - 6 independent beveled 3D serif letter meshes (`Y`, `U`, `V`, `R`, `A`, `J`)
- * - Live equirectangular environment reflections mirroring the active scrolling tech photo!
- * - Staggered Z-axis pop, oblique pull-back, pitch/yaw/roll settle, then flat lockup + Bisht
- * - Completely pauses WebGL draw calls when scrolled off-screen (zero lag!)
- */
-export const SonyChromeYuvraj: React.FC<SonyChromeYuvrajProps> = ({
-  progressRef,
-  bgImgRefs,
-  darkCutRef,
-  flatLockupRef,
-  bishtRef,
-  curtainRef,
-}) => {
+export const SonyChromeYuvraj: React.FC<SonyChromeYuvrajProps> = ({ progressRef }) => {
   const mountRef = useRef<HTMLDivElement | null>(null);
+  const scriptRef = useRef<HTMLCanvasElement | null>(null);
+  const curtainRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const container = mountRef.current;
-    if (!container) return;
-
-    const width = container.clientWidth || window.innerWidth;
-    const height = container.clientHeight || window.innerHeight;
-
-    const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 100);
-    camera.position.set(0, 0, 10);
+    const scriptCanvas = scriptRef.current;
+    const curtain = curtainRef.current;
+    if (!container || !scriptCanvas || !curtain) return;
 
     let renderer: THREE.WebGLRenderer;
     try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: true,
-        alpha: true,
-        powerPreference: 'high-performance',
-      });
+      renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     } catch {
       return;
     }
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.setSize(width, height);
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.25;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.autoClear = false;
     container.appendChild(renderer.domElement);
 
-    // Studio key + warm amber rim + crisp cool fill so chrome bevels ALWAYS gleam
-    const ambient = new THREE.AmbientLight('#fff7e8', 0.9);
-    scene.add(ambient);
-    const keyLight = new THREE.DirectionalLight('#fff8eb', 3.0);
-    keyLight.position.set(4, 6, 8);
-    scene.add(keyLight);
-    const rimLight = new THREE.DirectionalLight('#ffd285', 2.2);
-    rimLight.position.set(-7, -3, 5);
-    scene.add(rimLight);
-    const coolLight = new THREE.DirectionalLight('#a8d4ff', 1.8);
-    coolLight.position.set(0, 5, -6);
-    scene.add(coolLight);
-
-    // Preload equirectangular reflection textures for the live chrome mirroring!
-    const texLoader = new THREE.TextureLoader();
-    const envTextures: THREE.Texture[] = SONY_FLOW_PHOTOS.map((src) => {
-      const tex = texLoader.load(src);
-      tex.mapping = THREE.EquirectangularReflectionMapping;
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
-    });
-    scene.environment = envTextures[0];
-
-    const chromeMat = new THREE.MeshStandardMaterial({
-      color: '#f7f4ec',
-      metalness: 0.96,
-      roughness: 0.08,
-      envMapIntensity: 1.55,
-    });
-
-    const wordGroup = new THREE.Group();
-    scene.add(wordGroup);
-
-    const letterMeshes: THREE.Mesh[] = [];
-    const basePositions: number[] = [];
-
-    // Load bundled gentilis_bold serif typeface locally (instant, zero CDN latency)
-    const fontLoader = new FontLoader();
     let disposed = false;
+    let dirty = true;
 
-    fontLoader.load('/fonts/gentilis_bold.typeface.json', (font) => {
+    const texLoader = new THREE.TextureLoader();
+    const textures: THREE.Texture[] = PHOTOS.map((src) =>
+      texLoader.load(src, () => {
+        dirty = true;
+      }),
+    );
+
+    const uniforms = {
+      uPhoto: { value: textures[0] },
+      uRes: { value: new THREE.Vector2(1, 1) },
+      uImgAspect: { value: 16 / 9 },
+      uDark: { value: 0 },
+      uFlat: { value: 0 },
+    };
+
+    const bgScene = new THREE.Scene();
+    const bgCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+    const bgGeo = new THREE.PlaneGeometry(2, 2);
+    const bgMat = new THREE.ShaderMaterial({
+      uniforms,
+      vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+      fragmentShader: BG_FRAG,
+      depthWrite: false,
+    });
+    bgScene.add(new THREE.Mesh(bgGeo, bgMat));
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 200);
+    const tumble = new THREE.Group(); // rotates about the point under the camera
+    const word = new THREE.Group(); // slides so that point sits at the origin
+    tumble.add(word);
+    scene.add(tumble);
+    const chrome = new THREE.ShaderMaterial({ uniforms, vertexShader: CHROME_VERT, fragmentShader: CHROME_FRAG });
+
+    let geometry: THREE.BufferGeometry | null = null;
+    new TTFLoader().load('/fonts/besley-800.ttf', (json) => {
       if (disposed) return;
-
-      const sizes: number[] = [];
-      const geos: TextGeometry[] = [];
-      const gap = 0.22;
-      let totalW = 0;
-
-      LETTERS.forEach((ch) => {
-        const g = new TextGeometry(ch, {
-          font,
-          size: 1.58,
-          depth: 0.62,
-          curveSegments: 7,
-          bevelEnabled: true,
-          bevelThickness: 0.055,
-          bevelSize: 0.04,
-          bevelSegments: 3,
-        });
-        g.computeBoundingBox();
-        const bb = g.boundingBox!;
-        const w = bb.max.x - bb.min.x;
-        const cx = (bb.max.x + bb.min.x) / 2;
-        const cy = (bb.max.y + bb.min.y) / 2;
-        const cz = (bb.max.z + bb.min.z) / 2;
-        g.translate(-cx, -cy, -cz);
-        sizes.push(w);
-        geos.push(g);
-        totalW += w;
+      const geo = new TextGeometry(WORD, {
+        font: new Font(json),
+        size: 1.6,
+        depth: 1.7,
+        curveSegments: 10,
+        bevelEnabled: true,
+        bevelThickness: 0.03,
+        bevelSize: 0.018,
+        bevelSegments: 1,
       });
-      totalW += gap * (LETTERS.length - 1);
-
-      let cursorX = -totalW / 2;
-      geos.forEach((g, idx) => {
-        const mesh = new THREE.Mesh(g, chromeMat);
-        const x = cursorX + sizes[idx] / 2;
-        basePositions.push(x);
-        mesh.position.set(x, 0, 0);
-        wordGroup.add(mesh);
-        letterMeshes.push(mesh);
-        cursorX += sizes[idx] + gap;
-      });
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox!;
+      // Centre it, put the front faces on z = 0, and stretch to the wide "extended serif" proportion
+      geo.translate(-(bb.min.x + bb.max.x) / 2, -(bb.min.y + bb.max.y) / 2, -bb.max.z);
+      const sx = WORD_WIDTH / (bb.max.x - bb.min.x);
+      geo.scale(sx, sx / 1.22, 1);
+      geometry = geo;
+      word.add(new THREE.Mesh(geo, chrome));
+      dirty = true;
     });
 
-    // Gate WebGL rendering strictly when #story is near/in viewport
-    let isVisible = true;
+    let script: HTMLCanvasElement | null = null;
+    const scriptCtx = scriptCanvas.getContext('2d')!;
+    const tiny = document.createElement('canvas');
+    document.fonts.load('240px "Knewave"').finally(() => {
+      if (disposed) return;
+      script = paintScript();
+      scriptCanvas.width = script.width;
+      scriptCanvas.height = script.height;
+      dirty = true;
+    });
+
+    // Pixel-block stamp: blocks appear left to right, then sharpen
+    const drawScript = (t: number) => {
+      if (!script) return;
+      const { width: w, height: h } = scriptCanvas;
+      scriptCtx.clearRect(0, 0, w, h);
+      if (t <= 0) return;
+      if (t >= 1) {
+        scriptCtx.drawImage(script, 0, 0);
+        return;
+      }
+      const block = Math.max(2, Math.round(34 * (1 - t)));
+      const cols = Math.ceil(w / block);
+      const rows = Math.ceil(h / block);
+      tiny.width = cols;
+      tiny.height = rows;
+      const tg = tiny.getContext('2d')!;
+      tg.drawImage(script, 0, 0, w / block, h / block);
+      for (let x = 0; x < cols; x++) {
+        for (let y = 0; y < rows; y++) {
+          const noise = Math.abs(Math.sin(x * 12.9898 + y * 78.233) * 43758.5453) % 1;
+          if ((x / cols) * 0.6 + noise * 0.4 > t * 1.5) tg.clearRect(x, y, 1, 1);
+        }
+      }
+      scriptCtx.imageSmoothingEnabled = false;
+      scriptCtx.drawImage(tiny, 0, 0, cols * block, rows * block);
+    };
+
+    let width = 1;
+    let height = 1;
+    const onResize = () => {
+      width = container.clientWidth || window.innerWidth;
+      height = container.clientHeight || window.innerHeight;
+      renderer.setSize(width, height);
+      renderer.getDrawingBufferSize(uniforms.uRes.value);
+      camera.aspect = width / height;
+      camera.updateProjectionMatrix();
+      dirty = true;
+    };
+    onResize();
+    window.addEventListener('resize', onResize);
+
+    let visible = true;
     const io = new IntersectionObserver(
       (entries) => {
-        isVisible = entries[0]?.isIntersecting ?? true;
+        visible = entries[0]?.isIntersecting ?? true;
+        dirty = true;
       },
       { rootMargin: '200px 0px' },
     );
     io.observe(container);
 
-    const onResize = () => {
-      if (!container) return;
-      const w = container.clientWidth || window.innerWidth;
-      const h = container.clientHeight || window.innerHeight;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    };
-    window.addEventListener('resize', onResize);
-
-    let smoothP = progressRef.current;
-    let lastPhotoIdx = -1;
+    let p = progressRef.current;
     let rafId = 0;
-
     const animate = () => {
       rafId = requestAnimationFrame(animate);
-      if (!isVisible) return;
+      if (!visible) return;
+      const target = progressRef.current;
+      if (!dirty && Math.abs(target - p) < 0.00005) return;
+      dirty = false;
+      p += (target - p) * 0.2;
 
-      const targetP = progressRef.current;
-      // Snappy responsive follow so even a tiny key tap immediately moves letters!
-      smoothP += (targetP - smoothP) * 0.18;
+      // Hard cut to the next photo roughly every tenth of a screen of scrolling
+      const cut = Math.floor(Math.min(p, 0.66) * 80) % PHOTOS.length;
+      uniforms.uPhoto.value = textures[cut];
+      uniforms.uDark.value = smooth(span(p, 0.62, 0.66));
+      uniforms.uFlat.value = smooth(span(p, 0.565, 0.615));
 
-      // Sync chrome reflection map to the EXACT active scroll-cut background photo!
-      const photoIdx = Math.min(
-        SONY_FLOW_PHOTOS.length - 1,
-        Math.max(0, Math.floor((targetP / 0.56) * SONY_FLOW_PHOTOS.length)),
-      );
-      if (photoIdx !== lastPhotoIdx && envTextures[photoIdx]) {
-        lastPhotoIdx = photoIdx;
-        scene.environment = envTextures[photoIdx];
-      }
+      const [focusX, dist, yaw, pitch, roll] = sampleCamera(Math.min(p, 0.6));
+      // Keep the whole word in frame on narrow screens
+      const fit = Math.max(1, 1.8 / camera.aspect);
+      const settle = 1 - 0.09 * smooth(span(p, 0.68, 0.75));
+      camera.position.set(0, 0, dist * (1 + (fit - 1) * smooth(span(p, 0.2, 0.4))));
+      tumble.rotation.set(pitch, yaw, roll, 'ZXY');
+      tumble.scale.setScalar(settle);
+      word.position.x = -focusX;
+      word.scale.z = 1 - 0.99 * smooth(span(p, 0.52, 0.6)); // the extrusion collapses to flat
 
-      // Fade 3D chrome smoothly out right as flat cream lockup snaps in (0.48..0.56)
-      const chromeVisible = smoothP < 0.56;
-      renderer.domElement.style.opacity =
-        smoothP < 0.48 ? '1' : `${Math.max(0, 1 - (smoothP - 0.48) / 0.08).toFixed(3)}`;
+      renderer.clear();
+      renderer.render(bgScene, bgCamera);
+      renderer.clearDepth();
+      if (p > 0.04) renderer.render(scene, camera);
 
-      if (chromeVisible && letterMeshes.length === LETTERS.length) {
-        // Dramatic diagonal 3D camera sweep (mirroring SONY close-up -> flat pull-back)
-        const pullT = Math.max(0, Math.min(1, smoothP / 0.48));
-        const eased = 1 - Math.pow(1 - pullT, 2.4);
+      drawScript(span(p, 0.685, 0.755));
 
-        // Camera sweeps from extreme close oblique left-bevel out to dead-center straight on!
-        camera.position.x = THREE.MathUtils.lerp(-2.2, 0, eased);
-        camera.position.y = THREE.MathUtils.lerp(-0.9, 0, eased);
-        camera.position.z = THREE.MathUtils.lerp(4.4, 9.6, eased);
-        camera.lookAt(0, 0, 0);
-
-        // Whole word levels cleanly from dramatic diagonal angle to horizontal
-        wordGroup.rotation.x = THREE.MathUtils.lerp(0.62, 0, eased);
-        wordGroup.rotation.y = THREE.MathUtils.lerp(-0.56, 0, eased);
-        wordGroup.rotation.z = THREE.MathUtils.lerp(-0.24, 0, eased);
-
-        // EACH INDIVIDUAL LETTER flies/pops out along the Z-axis with staggered depth & tilt!
-        letterMeshes.forEach((mesh, i) => {
-          const stagger = i * 0.055;
-          const lt = Math.max(0, Math.min(1, (pullT - stagger * 0.5) / 0.72));
-          const le = 1 - Math.pow(1 - lt, 3);
-          const wave = Math.sin((1 - lt) * Math.PI);
-
-          mesh.position.x = basePositions[i] * THREE.MathUtils.lerp(1.12, 1, le);
-          mesh.position.y = (i % 2 === 0 ? 1 : -1) * wave * 0.48;
-          // Literally pops forward out of the screen toward the camera!
-          mesh.position.z = (1 - le) * (i * 0.42 - 0.8) + wave * 1.15;
-          mesh.rotation.x = (1 - le) * (i % 2 === 0 ? 0.35 : -0.35);
-          mesh.rotation.y = (1 - le) * (i - 2.5) * 0.18;
-        });
-
-        renderer.render(scene, camera);
-      }
+      const c = smooth(span(p, 0.82, 1));
+      curtain.style.transform = `translate3d(0, ${(-102 + c * 102).toFixed(2)}%, 0)`;
+      const blur = c > 0 ? `blur(${(c * 14).toFixed(1)}px)` : '';
+      renderer.domElement.style.filter = blur;
+      scriptCanvas.style.filter = blur;
     };
-
     animate();
 
     return () => {
@@ -251,54 +356,20 @@ export const SonyChromeYuvraj: React.FC<SonyChromeYuvrajProps> = ({
       cancelAnimationFrame(rafId);
       io.disconnect();
       window.removeEventListener('resize', onResize);
-      envTextures.forEach((t) => t.dispose());
-      chromeMat.dispose();
-      letterMeshes.forEach((m) => m.geometry.dispose());
+      textures.forEach((t) => t.dispose());
+      geometry?.dispose();
+      bgGeo.dispose();
+      bgMat.dispose();
+      chrome.dispose();
       renderer.dispose();
-      if (container.contains(renderer.domElement)) {
-        container.removeChild(renderer.domElement);
-      }
+      renderer.domElement.remove();
     };
   }, [progressRef]);
 
   return (
     <div className="sy-stage" aria-hidden="true">
-      {/* Beat 1–2: 15 vivid colorful tech photos HARD-CUTTING on every scroll/key tick */}
-      <div className="sy-photo-layer">
-        {SONY_FLOW_PHOTOS.map((src, i) => (
-          <img
-            key={src}
-            ref={(el) => {
-              bgImgRefs.current[i] = el;
-            }}
-            src={src}
-            alt=""
-            decoding="async"
-            loading="eager"
-            className="sy-photo"
-            style={{ opacity: i === 0 ? 1 : 0 }}
-          />
-        ))}
-        <div className="sy-photo-scrim" />
-      </div>
-
-      {/* Beat 3: Cut to warm charcoal-black behind the settled flat lockup */}
-      <div ref={darkCutRef} className="sy-dark-cut" style={{ opacity: 0 }} />
-
-      {/* REAL Three.js 3D Mirror-Chrome Extruded "YUVRAJ" layer */}
       <div ref={mountRef} className="sy-3d-canvas" />
-
-      {/* Beat 3: Crisp flat off-white cream "YUVRAJ" + terracotta-red italic "Bisht" */}
-      <div className="sy-lockup-perspective">
-        <div ref={flatLockupRef} className="sy-lockup-wrap" style={{ opacity: 0 }}>
-          <div className="sy-yuvraj-flat">YUVRAJ</div>
-          <div ref={bishtRef} className="sy-bisht-script" style={{ opacity: 0 }}>
-            Bisht
-          </div>
-        </div>
-      </div>
-
-      {/* Beat 4: Top-down #f4f2ee ivory curtain edged with #ff9f21 orange + #a3231f deep-red stripes */}
+      <canvas ref={scriptRef} className="sy-script-canvas" />
       <div ref={curtainRef} className="sy-curtain" style={{ transform: 'translate3d(0, -102%, 0)' }}>
         <div className="sy-curtain-ivory" />
         <div className="sy-curtain-stripe sy-curtain-stripe--orange" />

@@ -1,18 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import { ArrowRight, Code2, ExternalLink, FileText, Terminal } from 'lucide-react';
-import { PROFILE, PROJECTS } from './data/portfolio';
+import { ArrowRight } from 'lucide-react';
+import { PROFILE } from './data/portfolio';
 import { BrandMark } from './components/BrandMark';
 import { TrinitronMini, TrinitronModal } from './components/TrinitronTV';
 import { SkillsCoverflow } from './components/SkillsCoverflow';
-import { EditorialPoster, type PosterVariant } from './components/EditorialPoster';
-import { KanjiBurnCanvas } from './components/KanjiBurnCanvas';
 import { ExperienceAndStats } from './components/ExperienceAndStats';
 import { Footer } from './components/Footer';
 import { ArchiveView } from './components/ArchiveView';
-import { ScrollReveal } from './components/ScrollReveal';
-import { SonyChromeYuvraj, SONY_FLOW_PHOTOS } from './components/SonyChromeYuvraj';
+import { SonyChromeYuvraj } from './components/SonyChromeYuvraj';
 import { ShowcaseDeck } from './components/ShowcaseDeck';
+import { ProjectsSection } from './components/ProjectsSection';
 import { ManifestoSection, MANIFESTO_SUB_WORDS } from './components/ManifestoSection';
 import { playMechanicalClick } from './utils/retroSound';
 
@@ -23,16 +21,6 @@ const HERO_SLIDES = [
   { src: '/images/proj-codemind.jpg', pos: 'center center' },
   { src: '/images/proj-iot.jpg', pos: 'center center' },
   { src: '/images/tech-code.jpg', pos: 'center center' },
-];
-
-const STAIRCASE_ITEMS: Array<{ variant: PosterVariant; label: string }> = [
-  { variant: 'code', label: 'Source Code' },
-  { variant: 'cpu', label: 'Silicon Board' },
-  { variant: 'codemind', label: 'Server Rack' },
-  { variant: 'qa', label: 'Oscilloscope' },
-  { variant: 'iot', label: 'Gold PCB' },
-  { variant: 'terminal', label: 'Datacenter' },
-  { variant: 'robot', label: 'Robotics' },
 ];
 
 export function App() {
@@ -57,19 +45,12 @@ export function App() {
   const heroContentRef = useRef<HTMLDivElement | null>(null);
   const scrollbarThumbRef = useRef<HTMLDivElement | null>(null);
   const storyMonogramRef = useRef<HTMLDivElement | null>(null);
-  const syBgImgRefs = useRef<(HTMLImageElement | null)[]>([]);
-  const syDarkCutRef = useRef<HTMLDivElement | null>(null);
-  const syWordWrapRef = useRef<HTMLDivElement | null>(null);
-  const syBishtRef = useRef<HTMLDivElement | null>(null);
-  const syCurtainRef = useRef<HTMLDivElement | null>(null);
   const manifestoRef = useRef<HTMLElement | null>(null);
   const manifestoWordRefs = useRef<(HTMLSpanElement | null)[]>([]);
   const manifestoPillsRef = useRef<HTMLDivElement | null>(null);
   const [showcaseBeat, setShowcaseBeat] = useState<0 | 1 | 2>(0);
   const showcaseCardRef = useRef<HTMLDivElement | null>(null);
   const hairlineFillRef = useRef<HTMLDivElement | null>(null);
-  const stairTileRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const projImgRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // Silky damped custom cursor
   const [cursorText, setCursorText] = useState<string | null>(null);
@@ -180,40 +161,6 @@ export function App() {
       // 2. Exact SONY Walkman 4-beat scroll choreography -> top-down ivory striped curtain
       const p = Math.max(0, Math.min(1, (y - trackTop) / trackHeight));
       storyProgressRef.current = p;
-
-      // Beat 1–2 (0.00..0.54): Instant crisp HARD-CUT across 15 colorful tech photos on every scroll/key tick!
-      const photoCount = SONY_FLOW_PHOTOS.length;
-      const activePhoto = Math.min(photoCount - 1, Math.max(0, Math.floor((p / 0.56) * photoCount)));
-      for (let i = 0; i < photoCount; i++) {
-        const img = syBgImgRefs.current[i];
-        if (!img) continue;
-        img.style.opacity = i === activePhoto ? '1' : '0';
-      }
-
-      // Beat 3 (0.48..0.68): Cut to charcoal & snap crisp flat cream YUVRAJ + terracotta-red italic Bisht
-      const darkAlpha = Math.max(0, Math.min(1, (p - 0.48) / 0.1));
-      if (syDarkCutRef.current) {
-        syDarkCutRef.current.style.opacity = `${darkAlpha.toFixed(3)}`;
-      }
-
-      const flatIn = Math.max(0, Math.min(1, (p - 0.48) / 0.08));
-      const bishtT = Math.max(0, Math.min(1, (p - 0.55) / 0.15));
-      const easedBisht = 1 - Math.pow(1 - bishtT, 3);
-      if (syBishtRef.current) {
-        syBishtRef.current.style.opacity = `${easedBisht.toFixed(3)}`;
-        syBishtRef.current.style.transform = `rotate(-7deg) translate3d(0, ${(1 - easedBisht) * 32}px, 0) scale(${(0.88 + easedBisht * 0.12).toFixed(3)})`;
-      }
-
-      // Beat 4 (0.72..1.00): Top-down #f4f2ee ivory curtain edged with #ff9f21/#a3231f stripes
-      const curtainT = Math.max(0, Math.min(1, (p - 0.72) / 0.28));
-      const easedCurtain = curtainT * curtainT * (3 - 2 * curtainT);
-      if (syWordWrapRef.current) {
-        syWordWrapRef.current.style.opacity = `${(flatIn * Math.max(0, 1 - curtainT * 1.15)).toFixed(3)}`;
-        syWordWrapRef.current.style.transform = `translate3d(0, ${(easedCurtain * 36).toFixed(1)}px, 0)`;
-      }
-      if (syCurtainRef.current) {
-        syCurtainRef.current.style.transform = `translate3d(0, ${(-102 + easedCurtain * 102).toFixed(2)}%, 0)`;
-      }
 
       if (hairlineFillRef.current) {
         hairlineFillRef.current.style.transform = `scaleX(${p})`;
@@ -507,14 +454,7 @@ export function App() {
               <div className="story-bg-dark" />
 
               <div ref={storyMonogramRef} className="story-monogram" style={{ opacity: 1, zIndex: 4 }}>
-                <SonyChromeYuvraj
-                  progressRef={storyProgressRef}
-                  bgImgRefs={syBgImgRefs}
-                  darkCutRef={syDarkCutRef}
-                  flatLockupRef={syWordWrapRef}
-                  bishtRef={syBishtRef}
-                  curtainRef={syCurtainRef}
-                />
+                <SonyChromeYuvraj progressRef={storyProgressRef} />
               </div>
 
               <div className="story-hairline" aria-hidden="true">
@@ -561,219 +501,7 @@ export function App() {
               =================================================== */}
           <SkillsCoverflow muted={muted} onCursorText={setCursorText} />
 
-          {/* ===================================================
-              4. FLAGSHIP PROJECT CHAPTERS
-              =================================================== */}
-          <section id="projects" className="chapters-section" aria-label="Featured projects">
-            <div className="chapters-intro">
-              <h2 className="chapters-statement">
-                Four engineered systems, built for zero flakiness, sub-second speed, and lasting impact.
-              </h2>
-
-              <div className="chapters-intro-jp japanese-stack" lang="ja" aria-hidden="true">
-                <span className="japanese-line japanese-line--stagger-1">信頼性と速度を</span>
-                <span className="japanese-line japanese-line--stagger-2">追求した四つの</span>
-                <span className="japanese-line japanese-line--stagger-3">開発記録</span>
-              </div>
-
-              <div className="staircase-collage">
-                {STAIRCASE_ITEMS.map((item, i) => (
-                  <div
-                    key={item.label}
-                    className="stair-tile"
-                    ref={(el) => {
-                      stairTileRefs.current[i] = el;
-                    }}
-                  >
-                    <EditorialPoster variant={item.variant} label={item.label} grayscale />
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {PROJECTS.map((project, idx) => {
-              const flipped = idx % 2 === 1;
-              return (
-                <article
-                  key={project.id}
-                  className={`chapter ${flipped ? 'chapter--flipped' : ''}`}
-                >
-                  <div className="chapter_kanji-col">
-                    <KanjiBurnCanvas
-                      kanji={project.kanji}
-                      reading={project.kanjiReading}
-                      accent={project.accent}
-                    />
-                  </div>
-
-                  <div className="chapter_content-col">
-                    <div className="chapter_meta-row">
-                      <span>
-                        {project.code} · {project.category} · {project.year}
-                      </span>
-                      <span className="chapter_meta-note">{project.badge}</span>
-                    </div>
-
-                    <ScrollReveal>
-                      <h3 className="chapter_title">{project.title}</h3>
-                      <div className="chapter_subtitle">{project.subtitle}</div>
-                    </ScrollReveal>
-
-                    <div
-                      className="chapter_visual parallax-frame"
-                      onMouseEnter={() => setCursorText(project.category.toLowerCase())}
-                      onMouseLeave={() => setCursorText(null)}
-                    >
-                      <div
-                        className="parallax-img-inner"
-                        ref={(el) => {
-                          projImgRefs.current[idx] = el;
-                        }}
-                      >
-                        <EditorialPoster
-                          variant={project.posterVariant}
-                          code={project.code}
-                          label={project.title}
-                          accent={project.accent}
-                          hideCaption
-                        />
-                      </div>
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          padding: '1.25em 1.45em',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          justifyContent: 'space-between',
-                          pointerEvents: 'none',
-                          color: '#fffde4',
-                          zIndex: 3,
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            fontFamily: 'var(--font-mono)',
-                            fontSize: '0.68em',
-                            letterSpacing: '0.16em',
-                            opacity: 0.9,
-                            textShadow: '0 2px 10px rgba(0,0,0,0.65)',
-                          }}
-                        >
-                          <span>{project.code}</span>
-                          <span>FIG. 0{idx + 1}</span>
-                        </div>
-                        <div
-                          style={{
-                            borderTop: '1px solid rgba(255,253,228,0.34)',
-                            paddingTop: '0.65em',
-                            fontFamily: 'var(--font-serif)',
-                            fontStyle: 'italic',
-                            fontSize: '1.08em',
-                            textShadow: '0 2px 12px rgba(0,0,0,0.75)',
-                          }}
-                        >
-                          {project.subtitle}
-                        </div>
-                      </div>
-                    </div>
-
-                    <ScrollReveal as="p" delay={80} className="chapter_lead">
-                      {project.description}
-                    </ScrollReveal>
-
-                    <div className="chapter_columns">
-                      <ul className="chapter_highlights">
-                        {project.highlights.map((h, i) => (
-                          <li key={i}>{h}</li>
-                        ))}
-                      </ul>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: '1em' }}>
-                        <div className="chapter_tags">
-                          {project.tech.map((t) => (
-                            <span key={t} className="chapter_tag">
-                              {t}
-                            </span>
-                          ))}
-                        </div>
-                        {project.doi && (
-                          <div
-                            style={{
-                              fontFamily: 'var(--font-mono)',
-                              fontSize: '0.72em',
-                              color: 'var(--color-crimson)',
-                            }}
-                          >
-                            DOI: {project.doi}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="chapter_actions">
-                      {project.liveUrl && (
-                        <a
-                          href={project.liveUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="retro-button retro-button--dark"
-                        >
-                          <span className="retro-button__layer" />
-                          <span className="retro-button__inner">
-                            <span>Live Demo</span>
-                            <ExternalLink size={13} />
-                          </span>
-                        </a>
-                      )}
-                      {project.sourceUrl && (
-                        <a
-                          href={project.sourceUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="retro-button retro-button--outline-dark"
-                        >
-                          <span className="retro-button__layer" />
-                          <span className="retro-button__inner">
-                            <Code2 size={13} />
-                            <span>Source Code</span>
-                          </span>
-                        </a>
-                      )}
-                      {project.pdfUrl && (
-                        <a
-                          href={project.pdfUrl}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="retro-button retro-button--dark"
-                        >
-                          <span className="retro-button__layer" />
-                          <span className="retro-button__inner">
-                            <FileText size={13} />
-                            <span>Download Paper (PDF)</span>
-                          </span>
-                        </a>
-                      )}
-                      {idx === 2 && (
-                        <button
-                          type="button"
-                          className="retro-button retro-button--outline-dark"
-                          onClick={() => openTv(1)}
-                        >
-                          <span className="retro-button__layer" />
-                          <span className="retro-button__inner">
-                            <Terminal size={13} />
-                            <span>Inspect Snippet</span>
-                          </span>
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </article>
-              );
-            })}
-          </section>
+          <ProjectsSection onCursorText={setCursorText} onInspect={() => openTv(1)} />
 
           <ExperienceAndStats muted={muted} />
 

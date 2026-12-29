@@ -2568,212 +2568,6 @@ button {
 /* =========================================================
    FLAGSHIP PROJECT CHAPTERS
    ========================================================= */
-.chapters-section {
-  position: relative;
-  width: 100%;
-  background: var(--color-ivory);
-  color: var(--color-dark);
-  overflow: hidden;
-}
-
-.chapters-intro {
-  position: relative;
-  min-height: 44em;
-  padding: 9em 6.5em 5em 3.5em;
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 1.5em;
-  align-items: start;
-}
-
-.chapters-statement {
-  grid-column: 1 / 8;
-  font-family: var(--font-serif);
-  font-size: 3.4em;
-  font-weight: 400;
-  line-height: 1.04;
-  letter-spacing: -0.035em;
-  color: var(--color-dark);
-  z-index: 2;
-}
-
-.chapters-intro-jp {
-  grid-column: 10 / 12;
-  justify-self: end;
-  margin-top: 0.25em;
-  color: var(--color-brown);
-  z-index: 2;
-}
-
-.staircase-collage {
-  grid-column: 1 / 13;
-  margin-top: 2.5em;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 0.9em;
-  align-items: end;
-}
-
-.stair-tile {
-  aspect-ratio: 3 / 4;
-  border-radius: 0.15em;
-  overflow: hidden;
-  background: #e5dfd2;
-  transition: box-shadow 0.5s var(--ease-editorial);
-}
-
-.stair-tile:hover img {
-  transform: scale(1.04);
-}
-
-.stair-tile:nth-child(1) { transform: translateY(0em); }
-.stair-tile:nth-child(2) { transform: translateY(-1.8em); }
-.stair-tile:nth-child(3) { transform: translateY(-3.6em); }
-.stair-tile:nth-child(4) { transform: translateY(-5.4em); }
-.stair-tile:nth-child(5) { transform: translateY(-7.2em); }
-.stair-tile:nth-child(6) { transform: translateY(-9em); }
-.stair-tile:nth-child(7) { transform: translateY(-10.8em); }
-
-.chapter {
-  position: relative;
-  padding: 6.5em 8.5em 6.5em 3.5em;
-  border-top: 1px solid rgba(23, 20, 19, 0.1);
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 2.5em;
-  align-items: start;
-}
-
-.chapter_kanji-col {
-  grid-column: 1 / 5;
-  position: sticky;
-  top: 6em;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.chapter_content-col {
-  grid-column: 5 / 13;
-  display: flex;
-  flex-direction: column;
-  gap: 1.9em;
-}
-
-.chapter--flipped .chapter_kanji-col {
-  grid-column: 9 / 13;
-  order: 2;
-}
-
-.chapter--flipped .chapter_content-col {
-  grid-column: 1 / 9;
-  order: 1;
-}
-
-.chapter_meta-row {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75em;
-  font-family: var(--font-mono);
-  font-size: 0.68em;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: rgba(63, 28, 20, 0.65);
-}
-
-.chapter_meta-note {
-  color: var(--color-crimson);
-}
-
-.chapter_title {
-  font-family: var(--font-serif);
-  font-size: 3em;
-  font-weight: 400;
-  line-height: 0.98;
-  letter-spacing: -0.028em;
-  color: var(--color-dark);
-}
-
-.chapter_subtitle {
-  margin-top: 0.25em;
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: 1.28em;
-  color: rgba(63, 28, 20, 0.76);
-}
-
-.chapter_visual {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 0.2em;
-  overflow: hidden;
-}
-
-.chapter_visual:hover img {
-  transform: scale(1.03);
-}
-
-.chapter_lead {
-  font-family: var(--font-sans);
-  font-size: 1.85em;
-  font-weight: 400;
-  line-height: 1.18;
-  letter-spacing: -0.03em;
-  text-indent: 0;
-  color: var(--color-dark);
-}
-
-.chapter_columns {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 2.5em;
-  font-size: 0.9em;
-  line-height: 1.65;
-  color: rgba(63, 28, 20, 0.85);
-}
-
-.chapter_highlights {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65em;
-}
-
-.chapter_highlights li {
-  position: relative;
-  padding-left: 1.15em;
-}
-
-.chapter_highlights li::before {
-  content: '—';
-  position: absolute;
-  left: 0;
-  color: var(--color-crimson);
-}
-
-.chapter_tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4em;
-}
-
-.chapter_tag {
-  font-family: var(--font-mono);
-  font-size: 0.68em;
-  padding: 0.32em 0.65em;
-  border-bottom: 1px solid rgba(23, 20, 19, 0.2);
-  color: var(--color-brown);
-}
-
-.chapter_actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75em;
-  align-items: center;
-}
-
 /* =========================================================
    EXPERIENCE LINER NOTES & STATS J-CARD
    ========================================================= */
@@ -3479,4 +3273,17 @@ button {
   aspect-ratio: 16 / 9;
   border-radius: 0.2em;
   overflow: hidden;
+}
+
+.sy-script-canvas {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: clamp(230px, 40vw, 560px);
+  transform: translate(-50%, -8%);
+  z-index: 5;
+}
+
+.story-track--portal {
+  height: 900vh;
 }
