@@ -3300,3 +3300,10 @@ button {
   .navbar_label { font-size: 1.05em; }
   .disclaimer { display: none; }
 }
+
+.nr-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}

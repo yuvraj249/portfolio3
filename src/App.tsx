@@ -8,7 +8,7 @@ import { SkillsCoverflow } from './components/SkillsCoverflow';
 import { ExperienceAndStats } from './components/ExperienceAndStats';
 import { Footer } from './components/Footer';
 import { ArchiveView } from './components/ArchiveView';
-import { SonyChromeYuvraj } from './components/SonyChromeYuvraj';
+import { NameReveal } from './components/NameReveal';
 import { ShowcaseDeck } from './components/ShowcaseDeck';
 import { ProjectsSection } from './components/ProjectsSection';
 import { ManifestoSection, MANIFESTO_SUB_WORDS } from './components/ManifestoSection';
@@ -467,7 +467,7 @@ export function App() {
               <div className="story-bg-dark" />
 
               <div ref={storyMonogramRef} className="story-monogram" style={{ opacity: 1, zIndex: 4 }}>
-                <SonyChromeYuvraj progressRef={storyProgressRef} />
+                <NameReveal progressRef={storyProgressRef} />
               </div>
 
               <div className="story-hairline" aria-hidden="true">
