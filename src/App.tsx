@@ -288,6 +288,22 @@ export function App() {
     }
   };
 
+  // Play smoothly through the full #story NameReveal flipbook animation and land on the showcase right after it ends
+  const exploreWork = () => {
+    playMechanicalClick(muted);
+    const target = document.getElementById('about') ?? document.getElementById('projects');
+    if (!target) return;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (lenisRef.current && !reduced) {
+      lenisRef.current.scrollTo(target, {
+        duration: 4.0,
+        easing: (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2),
+      });
+    } else {
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+    }
+  };
+
   const openTv = (ch = 0) => {
     playMechanicalClick(muted);
     setCursorText(null);
@@ -448,7 +464,7 @@ export function App() {
                 <button
                   type="button"
                   className="hero_link"
-                  onClick={() => scrollToSection('story')}
+                  onClick={exploreWork}
                 >
                   <span>Explore the work</span>
                   <ArrowRight size={14} />
@@ -483,7 +499,7 @@ export function App() {
           {/* ===================================================
               3. CONCENTRIC HARDWARE SHOWCASE CARD
               =================================================== */}
-          <section className="showcase-band" aria-label="About and highlights">
+          <section id="about" className="showcase-band" aria-label="About and highlights">
             <div className="showcase-tabs" role="tablist" aria-label="Highlights">
               {(['About', 'Philosophy', 'Architecture'] as const).map((label, idx) => (
                 <button
