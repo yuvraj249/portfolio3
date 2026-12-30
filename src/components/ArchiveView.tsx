@@ -103,6 +103,7 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ muted, onCursorText })
         dragRef.current.active = false;
       }}
       onWheel={(e) => {
+        if (lightboxIdx !== null) return;
         setOffset((prev) => ({ x: prev.x - e.deltaX * 0.9, y: prev.y - e.deltaY * 0.9 }));
       }}
       onMouseEnter={() => onCursorText?.('Drag Archive')}
@@ -149,6 +150,9 @@ export const ArchiveView: React.FC<ArchiveViewProps> = ({ muted, onCursorText })
         <dialog
           open
           className="gallery-lightbox"
+          onWheel={(e) => {
+            e.stopPropagation();
+          }}
           onClick={(e) => {
             if (e.target === e.currentTarget) setLightboxIdx(null);
           }}

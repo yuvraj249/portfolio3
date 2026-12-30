@@ -311,7 +311,7 @@ export const NameReveal: React.FC<NameRevealProps> = ({ progressRef }) => {
       p += (target - p) * 0.2;
       draw(p);
 
-      const c = smooth(span(p, 0.82, 1));
+      const c = smooth(span(p, 0.85, 1));
       curtain.style.transform = `translate3d(0, ${(-102 + c * 102).toFixed(2)}%, 0)`;
       canvas.style.filter = c > 0 ? `blur(${(c * 14).toFixed(1)}px)` : '';
     };

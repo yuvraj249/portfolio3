@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { PROFILE } from './data/portfolio';
 import { BrandMark } from './components/BrandMark';
 import { TrinitronMini, TrinitronModal } from './components/TrinitronTV';
@@ -382,7 +382,10 @@ export function App() {
 
           <a href={PROFILE.resumeUrl} target="_blank" rel="noreferrer" className="navbar_link">
             <span className="navbar_ja" lang="ja">履歴書</span>
-            <span className="navbar_label">Resume</span>
+            <span className="navbar_label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.2em' }}>
+              Resume
+              <ArrowUpRight size={13} style={{ opacity: 0.72 }} aria-hidden="true" />
+            </span>
           </a>
         </nav>
       </header>

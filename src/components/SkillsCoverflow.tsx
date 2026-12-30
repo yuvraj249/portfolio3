@@ -387,7 +387,14 @@ export const SkillsCoverflow: React.FC<SkillsCoverflowProps> = ({ muted, onCurso
               >
                 {/* Concentric 10px top tech photography window */}
                 <div className="deck-card-media">
-                  <img src={meta.img} alt="" loading="lazy" decoding="async" />
+                  <img
+                    src={meta.img}
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    draggable={false}
+                    onDragStart={(e) => e.preventDefault()}
+                  />
                   <div className="deck-card-media-overlay" />
                   <span className="deck-card-idx">{String(idx + 1).padStart(2, '0')}</span>
                   {skill.core && <span className="deck-core-pill">Core</span>}
@@ -477,6 +484,12 @@ export const SkillsCoverflow: React.FC<SkillsCoverflowProps> = ({ muted, onCurso
 
       {showAllGrid && (
         <div className="skills-index-drawer">
+          <div className="skills-index-legend">
+            <span>{SKILLS.length} indexed capabilities · Click any row to jump</span>
+            <span className="skills-index-legend-key">
+              <span className="skill-core-badge">Core</span> Primary production stack
+            </span>
+          </div>
           <div className="skills-index-grid">
             {items.map((s, idx) => (
               <button
@@ -487,7 +500,10 @@ export const SkillsCoverflow: React.FC<SkillsCoverflowProps> = ({ muted, onCurso
               >
                 <span className="skill-line-idx">{String(idx + 1).padStart(2, '0')}</span>
                 <span className="skill-line-name">{s.name}</span>
-                <span className="skill-line-meta">{s.core ? '•' : s.year}</span>
+                <span className="skill-line-meta">
+                  {s.core && <span className="skill-core-badge">Core</span>}
+                  <span>{s.year}</span>
+                </span>
               </button>
             ))}
           </div>

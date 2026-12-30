@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import './ProjectsSection.css';
-import { ArrowUpRight, Code2, ExternalLink, FileText, Terminal } from 'lucide-react';
+import { ArrowDownRight, Code2, ExternalLink, FileText, Terminal } from 'lucide-react';
 import { PROJECTS, type ProjectItem } from '../data/portfolio';
 
 const PHOTOS: Record<ProjectItem['posterVariant'], string> = {
@@ -163,7 +163,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ onCursorText, 
                 <span className="pj-panel-badge">{p.badge}</span>
                 <span className="pj-panel-title">{p.title}</span>
               </span>
-              <ArrowUpRight className="pj-panel-arrow" size={18} />
+              <ArrowDownRight className="pj-panel-arrow" size={18} />
             </button>
           ))}
         </div>

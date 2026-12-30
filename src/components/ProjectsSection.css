@@ -6,7 +6,7 @@
 
 .pj-intro { padding: 9em 8.5em 4em 3.5em; }
 .pj-headline { max-width: 17em; font-family: var(--font-serif); font-size: 3.6em; font-weight: 400; line-height: 1.04; letter-spacing: -0.035em; }
-.pj-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.08em; margin-bottom: -0.08em; }
+.pj-word { display: inline-block; overflow: hidden; vertical-align: top; padding-bottom: 0.22em; margin-bottom: -0.22em; }
 .pj-word > span { display: inline-block; transform: translateY(110%); transition: transform 0.9s cubic-bezier(0.19, 1, 0.22, 1); }
 .pj-headline.is-in .pj-word > span { transform: none; }
 .pj-word > .is-accent { font-style: italic; color: var(--color-vermilion); }
