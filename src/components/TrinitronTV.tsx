@@ -239,7 +239,7 @@ export const TrinitronModal: React.FC<TrinitronTVProps> = ({
                     className="cli-input"
                     value={cliInput}
                     onChange={(e) => setCliInput(e.target.value)}
-                    placeholder="whoami, skills, projects, stats, clear"
+                    placeholder="type 'help' or whoami"
                     autoFocus
                   />
                 </form>
